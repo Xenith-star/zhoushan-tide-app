@@ -76,11 +76,19 @@ function ScoreArcGauge({
     <div className="relative flex h-[132px] w-[132px] shrink-0 flex-col items-center justify-center">
       <svg viewBox="0 0 120 112" className="h-full w-full" aria-label={`${speciesName}钓鱼指数 ${score}分`}>
         <defs>
-          <linearGradient id={`arcGrad-${uid}`} x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#F87171" />
-            <stop offset="38%" stopColor="#FBBF24" />
-            <stop offset="70%" stopColor="#4ADE80" />
-            <stop offset="100%" stopColor="#10B981" />
+          <linearGradient
+            id={`arcGrad-${uid}`}
+            gradientUnits="userSpaceOnUse"
+            x1="14"
+            y1="60"
+            x2="106"
+            y2="60"
+            gradientTransform={`rotate(${-startAngle} ${cx} ${cy})`}
+          >
+            <stop offset="0%" stopColor="#EF4444" />
+            <stop offset="34%" stopColor="#F97316" />
+            <stop offset="66%" stopColor="#FACC15" />
+            <stop offset="100%" stopColor="#22C55E" />
           </linearGradient>
         </defs>
         <g transform={`rotate(${startAngle} ${cx} ${cy})`}>

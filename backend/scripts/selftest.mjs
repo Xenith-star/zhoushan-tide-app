@@ -394,7 +394,7 @@ function assertDashboardShape(body, { stationId, date }) {
     assert.ok(['高', '中', '低'].includes(sp.activity));
     assert.ok(RATING_LABELS.includes(sp.ratingLabel), `ratingLabel 非法: ${sp.ratingLabel}`);
     assert.ok([1, 2, 3].includes(sp.fishIcons) && Number.isInteger(sp.fishIcons), `fishIcons 非法: ${sp.fishIcons}`);
-    const expectRating = sp.score >= 85 ? '爆护' : sp.score >= 68 ? '有口' : sp.score >= 52 ? '一般' : sp.score >= 38 ? '偏弱' : '谨慎';
+    const expectRating = sp.score >= 80 ? '爆护' : sp.score >= 68 ? '有口' : sp.score >= 52 ? '一般' : sp.score >= 38 ? '偏弱' : '谨慎';
     assert.equal(sp.ratingLabel, expectRating, `${sp.name} ratingLabel 与分数不一致`);
     const expectIcons = sp.score >= 78 ? 3 : sp.score >= 55 ? 2 : 1;
     assert.equal(sp.fishIcons, expectIcons, `${sp.name} fishIcons 与分数不一致`);
@@ -1011,7 +1011,7 @@ async function main() {
         assert.equal(sp.score, sp.currentHourScore, `${sp.name} 今天 score 应等于当前小时分`);
         assert.equal(sp.dayAvgScore, Math.round(sp.hourlyScores.reduce((a, b) => a + b, 0) / 24));
         assert.equal(sp.peakScore, Math.max(...sp.hourlyScores));
-        assert.equal(sp.ratingLabel, sp.score >= 85 ? '爆护' : sp.score >= 68 ? '有口' : sp.score >= 52 ? '一般' : sp.score >= 38 ? '偏弱' : '谨慎');
+        assert.equal(sp.ratingLabel, sp.score >= 80 ? '爆护' : sp.score >= 68 ? '有口' : sp.score >= 52 ? '一般' : sp.score >= 38 ? '偏弱' : '谨慎');
         assert.equal(sp.fishIcons, sp.score >= 78 ? 3 : sp.score >= 55 ? 2 : 1);
       }
       const otherDate = addDays(todayBeijing(), 3);

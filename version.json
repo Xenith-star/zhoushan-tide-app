@@ -1,14 +1,14 @@
 {
-  "version": "1.2.0",
-  "tag": "v1.2.0",
-  "publishedAt": "2026-12-29T17:15:00+08:00",
-  "apkName": "zhoushan-tide-v1.2.0.apk",
-  "downloadUrl": "https://github.com/Xenith-star/zhoushan-tide-app/releases/download/v1.2.0/zhoushan-tide-v1.2.0.apk",
-  "releasePageUrl": "https://github.com/Xenith-star/zhoushan-tide-app/releases/tag/v1.2.0",
+  "version": "1.2.1",
+  "tag": "v1.2.1",
+  "publishedAt": "2026-12-29T17:43:00+08:00",
+  "apkName": "zhoushan-tide-v1.2.1.apk",
+  "downloadUrl": "https://github.com/Xenith-star/zhoushan-tide-app/releases/download/v1.2.1/zhoushan-tide-v1.2.1.apk",
+  "releasePageUrl": "https://github.com/Xenith-star/zhoushan-tide-app/releases/tag/v1.2.1",
   "releaseNotes": [
-    "新增正式版固定签名证书，后续所有新版 APK 均支持无损覆盖安装（保留私人钓点与设置）",
-    "新增启动自动检测更新弹窗，发现新版自动提醒并支持直链/国内备用加速下载",
-    "设置页新增「应用版本与更新检查」入口，随时一键检测最新版本",
-    "延续免服务器原生直连模式，无需开电脑或部署后端，安装即看实时天气、舟山引航站校准潮位与 9 鱼种鱼情"
+    "校准鱼情评分模型基准，消除冬季与平庸时段普遍虚高现象，区分度更真实",
+    "全新高对比度「红 → 橙 → 黄 → 绿」五档色阶：爆护（≥80分）绿色、有口（68–79分）黄色、一般（52–67分）橙色、偏弱（38–51分）橘红、谨慎（≤37分）红色",
+    "修正首页弧形钓鱼指数仪表盘颜色渐变方向，从左到右严格由红过渡至绿",
+    "支持从 v1.2.0 直接同签名无损覆盖升级，已收藏钓点与个人配置全部保留"
   ]
 }

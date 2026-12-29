@@ -12,19 +12,19 @@ function scorePillClass(score: number, active: boolean): string {
   if (active) {
     return 'bg-white/25 text-white';
   }
-  if (score <= 25) {
+  if (score <= 37) {
     return 'bg-red-500/25 text-[#FCA5A5]';
   }
-  if (score >= 84) {
-    return 'bg-emerald-500/25 text-[#6EE7B7]';
+  if (score >= 80) {
+    return 'bg-emerald-500/25 text-[#4ADE80]';
   }
-  if (score >= 72) {
-    return 'bg-green-500/25 text-[#86EFAC]';
+  if (score >= 68) {
+    return 'bg-yellow-400/25 text-[#FDE047]';
   }
-  if (score >= 58) {
-    return 'bg-amber-500/25 text-[#FDE68A]';
+  if (score >= 52) {
+    return 'bg-orange-500/25 text-[#FB923C]';
   }
-  return 'bg-orange-500/25 text-[#FDBA74]';
+  return 'bg-orange-600/25 text-[#FF7A59]';
 }
 
 export function WeekDateStrip({ days, selectedDate, onSelectDate }: WeekDateStripProps) {

@@ -484,18 +484,30 @@ export function FishingPage({
                   {FACTOR_META.map((item) => {
                     const val = activeSpecies.factorBreakdown[item.key] ?? 70;
                     const barColor =
-                      val <= 30
-                        ? 'bg-[#F87171]'
+                      val <= 37
+                        ? 'bg-[#EF4444]'
                         : val >= 80
-                          ? item.barClass
-                          : val >= 60
-                            ? 'bg-[#38BDF8]'
-                            : 'bg-[#FBBF24]';
+                          ? 'bg-[#22C55E]'
+                          : val >= 68
+                            ? 'bg-[#FACC15]'
+                            : val >= 52
+                              ? 'bg-[#F97316]'
+                              : 'bg-[#EA580C]';
+                    const valTextColor =
+                      val <= 37
+                        ? 'text-[#F87171]'
+                        : val >= 80
+                          ? 'text-[#4ADE80]'
+                          : val >= 68
+                            ? 'text-[#FDE047]'
+                            : val >= 52
+                              ? 'text-[#FB923C]'
+                              : 'text-[#FF7A59]';
                     return (
                       <div key={item.key} className="space-y-1">
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="font-semibold text-slate-200">{item.label}</span>
-                          <span className={`font-extrabold tabular-nums ${val <= 30 ? 'text-[#F87171]' : item.textClass}`}>
+                          <span className={`font-extrabold tabular-nums ${valTextColor}`}>
                             {val} / 100
                           </span>
                         </div>
@@ -551,21 +563,27 @@ export function FishingPage({
       ) : (
         activeSpecies && (
           <section className="overflow-hidden rounded-2xl border border-sky-400/20 bg-[#132946] shadow-[0_6px_22px_rgba(2,8,20,0.38)]">
-            {/* Dynamic Title + Red -> Amber -> Vibrant Green Legend */}
+            {/* Dynamic Title + Red -> Orange -> Yellow -> Green Legend */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-400/20 px-3.5 py-3 sm:px-4">
               <div>
                 <h2 className="text-sm font-extrabold text-white sm:text-[15px]">
                   {selectedMethod} · {activeSpecies.name}逐小时钓鱼指数
                 </h2>
                 <p className="text-[11px] text-sky-300">
-                  左右轻滑查看完整气象水氧 · 左侧时间与右侧绿字指数固定可见
+                  左右轻滑查看完整气象水氧 · 左侧时间与右侧红橙黄绿指数固定可见
                 </p>
               </div>
 
               <div className="flex items-center gap-1.5 text-[10.5px] font-bold">
                 <span className="text-[#F87171]">谨慎</span>
-                <span className="h-2 w-16 rounded-full bg-gradient-to-r from-[#F87171] via-[#FBBF24] via-55% to-[#22C55E]" />
-                <span className="text-[#4ADE80]">有口/爆护</span>
+                <span
+                  className="h-2 w-20 rounded-full"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, #EF4444 0%, #F97316 33%, #FACC15 66%, #22C55E 100%)',
+                  }}
+                />
+                <span className="text-[#4ADE80]">爆护</span>
               </div>
             </div>
 

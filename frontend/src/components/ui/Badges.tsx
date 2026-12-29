@@ -53,12 +53,12 @@ export function SourceBadge({ mode }: { mode: SourceMode | string }) {
 }
 
 /**
- * Unified v1.3 Fishing Score Theme (deep-ocean high-contrast):
- * - 爆护 (>=84 / excellent): bright emerald green (#10B981 / #34D399)
- * - 有口 (>=72 / good): vibrant green (#22C55E / #4ADE80)
- * - 一般 (>=58 / fair): bright amber (#FBBF24)
- * - 偏弱 (<58 / poor): warm orange (#FB923C)
- * - 谨慎 (danger / <=25): coral red (#F87171)
+ * Unified Fishing Score Theme (vivid Red → Orange → Yellow → Green spectrum):
+ * - 爆护 (>=80 / excellent): vivid green (#22C55E / #4ADE80)
+ * - 有口 (68–79 / good): bright yellow (#FACC15 / #FDE047)
+ * - 一般 (52–67 / fair): warm orange (#F97316 / #FB923C)
+ * - 偏弱 (38–51 / poor): deep orange-red (#EA580C / #FF7A59)
+ * - 谨慎 (<=37 / danger): warning red (#EF4444 / #F87171)
  */
 export function getScoreTheme(level: FishingLevel | string, score: number): {
   text: string;
@@ -72,54 +72,54 @@ export function getScoreTheme(level: FishingLevel | string, score: number): {
   if (level === 'danger' || score <= 37) {
     return {
       text: 'text-[#F87171]',
-      bg: 'bg-red-500/20',
-      border: 'border-red-400/45',
-      bar: 'bg-[#F87171]',
-      ring: '#F87171',
-      fishColor: '#F87171',
+      bg: 'bg-red-500/25',
+      border: 'border-red-400/55',
+      bar: 'bg-[#EF4444]',
+      ring: '#EF4444',
+      fishColor: '#EF4444',
       label: '谨慎出钓',
     };
   }
-  if (level === 'excellent' || score >= 84) {
-    return {
-      text: 'text-[#34D399]',
-      bg: 'bg-emerald-500/20',
-      border: 'border-emerald-400/45',
-      bar: 'bg-[#10B981]',
-      ring: '#10B981',
-      fishColor: '#34D399',
-      label: '爆护窗口',
-    };
-  }
-  if (level === 'good' || score >= 72) {
+  if (level === 'excellent' || score >= 80) {
     return {
       text: 'text-[#4ADE80]',
-      bg: 'bg-green-500/20',
-      border: 'border-green-400/45',
+      bg: 'bg-emerald-500/22',
+      border: 'border-emerald-400/50',
       bar: 'bg-[#22C55E]',
       ring: '#22C55E',
       fishColor: '#4ADE80',
+      label: '爆护窗口',
+    };
+  }
+  if (level === 'good' || score >= 68) {
+    return {
+      text: 'text-[#FDE047]',
+      bg: 'bg-yellow-400/22',
+      border: 'border-yellow-400/55',
+      bar: 'bg-[#FACC15]',
+      ring: '#FACC15',
+      fishColor: '#FACC15',
       label: '有口推荐',
     };
   }
-  if (level === 'fair' || score >= 58) {
+  if (level === 'fair' || score >= 52) {
     return {
-      text: 'text-[#FBBF24]',
-      bg: 'bg-amber-500/20',
-      border: 'border-amber-400/40',
-      bar: 'bg-[#FBBF24]',
-      ring: '#FBBF24',
-      fishColor: '#FBBF24',
+      text: 'text-[#FB923C]',
+      bg: 'bg-orange-500/22',
+      border: 'border-orange-400/50',
+      bar: 'bg-[#F97316]',
+      ring: '#F97316',
+      fishColor: '#FB923C',
       label: '一般可钓',
     };
   }
   return {
-    text: 'text-[#FB923C]',
-    bg: 'bg-orange-500/20',
-    border: 'border-orange-400/40',
-    bar: 'bg-[#FB923C]',
-    ring: '#FB923C',
-    fishColor: '#FB923C',
+    text: 'text-[#FF7A59]',
+    bg: 'bg-orange-600/25',
+    border: 'border-orange-500/50',
+    bar: 'bg-[#EA580C]',
+    ring: '#EA580C',
+    fishColor: '#FF7A59',
     label: '鱼口偏弱',
   };
 }
@@ -134,66 +134,65 @@ export function getSpeciesRatingTheme(label: string, score: number): {
   if (label === '谨慎' || score <= 37) {
     return {
       text: 'text-[#F87171]',
-      pill: 'bg-red-500/20 text-[#FCA5A5] border-red-400/45',
-      bar: 'bg-[#F87171]',
-      fishColor: '#F87171',
+      pill: 'bg-red-500/25 text-[#FCA5A5] border-red-400/55',
+      bar: 'bg-[#EF4444]',
+      fishColor: '#EF4444',
       danger: true,
     };
   }
-  if (label === '爆护' || score >= 84) {
-    return {
-      text: 'text-[#34D399]',
-      pill: 'bg-emerald-500/20 text-[#6EE7B7] border-emerald-400/45',
-      bar: 'bg-[#10B981]',
-      fishColor: '#34D399',
-      danger: false,
-    };
-  }
-  if (label === '有口' || score >= 72) {
+  if (label === '爆护' || score >= 80) {
     return {
       text: 'text-[#4ADE80]',
-      pill: 'bg-green-500/20 text-[#86EFAC] border-green-400/45',
+      pill: 'bg-emerald-500/22 text-[#6EE7B7] border-emerald-400/50',
       bar: 'bg-[#22C55E]',
       fishColor: '#4ADE80',
       danger: false,
     };
   }
-  if (label === '一般' || score >= 58) {
+  if (label === '有口' || score >= 68) {
     return {
-      text: 'text-[#FBBF24]',
-      pill: 'bg-amber-500/20 text-[#FDE68A] border-amber-400/40',
-      bar: 'bg-[#FBBF24]',
-      fishColor: '#FBBF24',
+      text: 'text-[#FDE047]',
+      pill: 'bg-yellow-400/22 text-[#FEF08A] border-yellow-400/55',
+      bar: 'bg-[#FACC15]',
+      fishColor: '#FACC15',
+      danger: false,
+    };
+  }
+  if (label === '一般' || score >= 52) {
+    return {
+      text: 'text-[#FB923C]',
+      pill: 'bg-orange-500/22 text-[#FDBA74] border-orange-400/50',
+      bar: 'bg-[#F97316]',
+      fishColor: '#FB923C',
       danger: false,
     };
   }
   return {
-    text: 'text-[#FB923C]',
-    pill: 'bg-orange-500/20 text-[#FDBA74] border-orange-400/40',
-    bar: 'bg-[#FB923C]',
-    fishColor: '#FB923C',
+    text: 'text-[#FF7A59]',
+    pill: 'bg-orange-600/25 text-[#FFAB91] border-orange-500/50',
+    bar: 'bg-[#EA580C]',
+    fishColor: '#FF7A59',
     danger: false,
   };
 }
 
 export function getSuitabilityStyle(suitability: string): string {
   if (suitability.includes('禁') || suitability.includes('不建议') || suitability.includes('危') || suitability.includes('停') || suitability.includes('谨慎')) {
-    return 'bg-red-500/20 text-[#FCA5A5] border-red-400/45';
+    return 'bg-red-500/25 text-[#FCA5A5] border-red-400/55';
   }
   if (
     suitability.includes('爆护') ||
     suitability.includes('强烈') ||
     suitability.includes('推荐') ||
     suitability.includes('主攻') ||
-    suitability === '极高' ||
-    suitability === '高'
+    suitability === '极高'
   ) {
-    return 'bg-emerald-500/20 text-[#6EE7B7] border-emerald-400/45';
+    return 'bg-emerald-500/22 text-[#6EE7B7] border-emerald-400/50';
   }
-  if (suitability.includes('有口') || suitability.includes('适宜') || suitability.includes('适合') || suitability === '中') {
-    return 'bg-green-500/20 text-[#86EFAC] border-green-400/45';
+  if (suitability.includes('有口') || suitability.includes('适宜') || suitability.includes('适合') || suitability === '高') {
+    return 'bg-yellow-400/22 text-[#FEF08A] border-yellow-400/55';
   }
-  return 'bg-amber-500/20 text-[#FDE68A] border-amber-400/35';
+  return 'bg-orange-500/22 text-[#FDBA74] border-orange-400/45';
 }
 
 export function SafetyRedlineBanner({

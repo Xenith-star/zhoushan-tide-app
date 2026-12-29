@@ -148,66 +148,66 @@ function tideScore(hourIdx, tide, extremeDistMinFn, springFactor) {
   const trend = tide.hourly[hourIdx]?.trend || 'slack';
   const distH = extremeDistMinFn(hourIdx) / 60;
   let s;
-  if (distH <= 1.0) s = 92; // 转流窗口（高/低潮前后 1h）
-  else if (distH <= 1.5) s = 86;
-  else if (trend === 'rising') s = 82; // 涨潮期，流水活跃
-  else if (trend === 'falling') s = distH <= 2.5 ? 74 : 62; // 落潮前段较好、中段偏弱
-  else s = 84;
+  if (distH <= 1.0) s = 84; // 转流窗口（高/低潮前后 1h）
+  else if (distH <= 1.5) s = 76;
+  else if (trend === 'rising') s = 70; // 涨潮期，流水活跃
+  else if (trend === 'falling') s = distH <= 2.5 ? 60 : 48; // 落潮前段较好、中段偏弱
+  else s = 64;
   // 活汛（大潮/中潮）优于死汛（小潮）
   const spring = Number.isFinite(springFactor) ? springFactor : 0.6;
-  s += (spring - 0.65) * 16;
-  return clamp(s, 20, 100);
+  s += (spring - 0.65) * 18;
+  return clamp(s, 15, 100);
 }
 
 function windScore(windSpeedMs, windGustMs) {
   const scale = windScaleFromMs(windSpeedMs);
   let s;
-  if (scale <= 0) s = 80; // 0 级静风次之
-  else if (scale === 1) s = 84;
-  else if (scale === 2) s = 92;
-  else if (scale === 3) s = 96; // 2-4 级最优
-  else if (scale === 4) s = 88;
-  else if (scale === 5) s = 66; // 5 级扣分
-  else s = 40; // >=6 级明显扣分
+  if (scale <= 0) s = 66; // 0 级静风次之
+  else if (scale === 1) s = 74;
+  else if (scale === 2) s = 84;
+  else if (scale === 3) s = 88; // 2-3 级微风最优
+  else if (scale === 4) s = 74;
+  else if (scale === 5) s = 50; // 5 级明显扣分
+  else s = 28; // >=6 级大幅扣分
   const gust = Number(windGustMs) || 0;
   if (gust >= 13.9) s = Math.min(s, 15);
-  else if (gust >= 10.8) s -= 10;
+  else if (gust >= 10.8) s -= 12;
   return clamp(s, 0, 100);
 }
 
 function waveScore(waveHeightM) {
   const w = Number(waveHeightM) || 0;
-  if (w >= 2.0) return 12;
-  if (w >= 1.5) return 40;
-  if (w > 1.0) return 68;
-  if (w >= 0.3) return 95;
-  return 86;
+  if (w >= 2.0) return 10;
+  if (w >= 1.5) return 34;
+  if (w > 1.0) return 56;
+  if (w >= 0.3) return 84;
+  return 74;
 }
 
 function pressureScore(pressureHpa, pressureChange24h) {
   const p = Number(pressureHpa) || 1013;
   let s;
-  if (p >= 1005 && p <= 1025) s = 94;
-  else if (p >= 1000 && p < 1005) s = 80;
-  else if (p > 1025 && p <= 1035) s = 82;
-  else s = 62;
+  if (p >= 1005 && p <= 1025) s = 80;
+  else if (p >= 1000 && p < 1005) s = 68;
+  else if (p > 1025 && p <= 1035) s = 68;
+  else s = 50;
   const ch = Number(pressureChange24h) || 0;
   if (ch <= -3) s -= 18;
   else if (ch < -1) s -= 9;
   else if (ch >= 0 && ch <= 4) s += 4;
-  else if (ch > 6) s -= 2;
+  else if (ch > 6) s -= 4;
   return clamp(s, 15, 100);
 }
 
 function tempScore(waterTempC) {
   const t = Number(waterTempC);
-  if (!Number.isFinite(t)) return 75;
-  if (t >= 15 && t <= 26) return 95;
-  if (t >= 10 && t < 15) return 78;
-  if (t > 26 && t <= 29) return 78;
-  if (t >= 5 && t < 10) return 62;
-  if (t > 29 && t <= 32) return 60;
-  return 42;
+  if (!Number.isFinite(t)) return 64;
+  if (t >= 16 && t <= 25) return 86;
+  if (t >= 12 && t < 16) return 70;
+  if (t > 25 && t <= 28) return 70;
+  if (t >= 8 && t < 12) return 52;
+  if (t > 28 && t <= 31) return 50;
+  return 34;
 }
 
 function lightScore(hourIdx, sunrise, sunset, lunarDay) {
@@ -217,14 +217,14 @@ function lightScore(hourIdx, sunrise, sunset, lunarDay) {
   const dDawn = minuteDiffCircular(m, sr);
   const dDusk = minuteDiffCircular(m, ss);
   let s;
-  if (dDawn <= 90 || dDusk <= 90) s = 95;
-  else if (dDawn <= 150 || dDusk <= 150) s = 78;
-  else s = 62;
+  if (dDawn <= 90 || dDusk <= 90) s = 86;
+  else if (dDawn <= 150 || dDusk <= 150) s = 68;
+  else s = 48;
   const ld = Number(lunarDay);
   if (ld >= 1 && ld <= 3) s += 6;
   else if (ld >= 14 && ld <= 18) s += 6;
-  else if ((ld >= 7 && ld <= 10) || (ld >= 21 && ld <= 25)) s -= 3;
-  return clamp(s, 20, 100);
+  else if ((ld >= 7 && ld <= 10) || (ld >= 21 && ld <= 25)) s -= 4;
+  return clamp(s, 15, 100);
 }
 
 function daypartOf(hour) {
@@ -277,7 +277,7 @@ function aggregateOverall(scores, safetyAlert) {
   const dayAvg = scores.reduce((a, b) => a + b, 0) / scores.length;
   const top6 = [...scores].sort((a, b) => b - a).slice(0, 6);
   const topAvg = top6.reduce((a, b) => a + b, 0) / top6.length;
-  let overall = Math.round(0.45 * dayAvg + 0.55 * topAvg);
+  let overall = Math.round(0.58 * dayAvg + 0.42 * topAvg);
   if (safetyAlert) overall = Math.min(20, overall);
   return clamp(overall, 0, 100);
 }
@@ -772,15 +772,15 @@ function deltaPressure3h(h, hourlyWeather) {
   return p - prev;
 }
 
-/** 气压因子：锋面前微降 / 平稳微升高分；骤降或极端冷高压扣分 */
+/** 气压因子：锋面前微降 / 平稳微升高分；骤降或极端冷高压扣分（基准校准，避免普遍虚高） */
 function pressureFactor(delta3h, pressureHpa, pressureChange24h, sens) {
   let s;
-  if (delta3h >= -1.5 && delta3h <= -0.3) s = 95;
-  else if (delta3h > -0.3 && delta3h <= 1.0) s = 90;
-  else if (delta3h > 1.0 && delta3h <= 2.5) s = 82;
-  else if (delta3h > 2.5) s = 70;
-  else if (delta3h >= -2.5) s = 72;
-  else s = 46;
+  if (delta3h >= -1.5 && delta3h <= -0.3) s = 84;
+  else if (delta3h > -0.3 && delta3h <= 1.0) s = 74;
+  else if (delta3h > 1.0 && delta3h <= 2.5) s = 66;
+  else if (delta3h > 2.5) s = 56;
+  else if (delta3h >= -2.5) s = 58;
+  else s = 36;
   const ch24 = Number(pressureChange24h) || 0;
   if (ch24 <= -4) s -= 14;
   else if (ch24 < -2) s -= 7;
@@ -791,58 +791,70 @@ function pressureFactor(delta3h, pressureHpa, pressureChange24h, sens) {
   else if (p >= 1028) s -= 6;
   else if (p < 995) s -= 8;
   const sensv = Number(sens) || 1;
-  if (sensv !== 1) s = 78 + (s - 78) * sensv;
+  if (sensv !== 1) s = 68 + (s - 68) * sensv;
   return clamp(Math.round(s), 0, 100);
 }
 
-/** 鱼种专属水温适口平滑曲线（高斯衰减） */
+/** 鱼种专属水温适口平滑曲线（甜点区中心最高，边缘平滑过渡，低温/高温高斯衰减） */
 function tempCurve(wt, profile) {
   const [oMin, oMax] = profile.opt || [15, 26];
-  if (wt >= oMin && wt <= oMax) return 100;
+  const span = Math.max(2, oMax - oMin);
+  const sweetMin = oMin + span * 0.28;
+  const sweetMax = oMax - span * 0.2;
+  if (wt >= sweetMin && wt <= sweetMax) return 88;
+  if (wt >= oMin && wt < sweetMin) {
+    const frac = (wt - oMin) / Math.max(0.5, sweetMin - oMin);
+    return clamp(Math.round(66 + frac * 22), 0, 100);
+  }
+  if (wt > sweetMax && wt <= oMax) {
+    const frac = (oMax - wt) / Math.max(0.5, oMax - sweetMax);
+    return clamp(Math.round(68 + frac * 20), 0, 100);
+  }
   const isCold = wt < oMin;
   const diff = isCold ? oMin - wt : wt - oMax;
   const falloff = isCold ? profile.coldFalloff || 5.5 : profile.warmFalloff || 5;
-  return clamp(Math.round(100 * Math.exp(-Math.pow(diff / falloff, 2))), 0, 100);
+  return clamp(Math.round(66 * Math.exp(-Math.pow(diff / falloff, 2))), 0, 100);
 }
 
 function tempFactor(wt, h, profile, { dayTempSpan, season, sunny }) {
   let s = tempCurve(wt, profile);
   // 当日温差惩罚：<5°C 稳定加分；>10°C 剧烈变温扣分
-  if (dayTempSpan < 5) s += 8;
-  else if (dayTempSpan > 10) s -= Math.min(15, (dayTempSpan - 10) * 2.5);
+  if (dayTempSpan < 5) s += 5;
+  else if (dayTempSpan > 10) s -= Math.min(16, (dayTempSpan - 10) * 2.5);
   // 冬季晴天午后浅水升温窗口（鲫鱼/鲤鱼）
-  if (profile.winterAfternoon && season === '冬季' && h >= 12 && h <= 16 && sunny) s += 7;
+  if (profile.winterAfternoon && season === '冬季' && h >= 12 && h <= 16 && sunny) s += 6;
   return clamp(Math.round(s), 0, 100);
 }
 
-/** 溶氧因子：5.5–8.0 mg/L 优良，<4.0 缺氧扣分 */
+/** 溶氧因子：5.5–8.0 mg/L 正常优良（基准 80，不虚高满分），<4.0 缺氧明显扣分 */
 function oxygenFactor(dox, sens) {
   const v = Number(dox);
   let s;
-  if (v >= 5.5 && v <= 8.2) s = 100;
-  else if (v >= 5.0) s = 88 + ((v - 5.0) / 0.5) * 12;
-  else if (v >= 4.5) s = 74 + ((v - 4.5) / 0.5) * 14;
-  else if (v >= 4.0) s = 58 + ((v - 4.0) / 0.5) * 16;
-  else s = clamp(56 + (v - 3.0) * 16, 10, 56);
+  if (v >= 6.2 && v <= 8.2) s = 82;
+  else if (v >= 5.5) s = 74 + ((v - 5.5) / 0.7) * 8;
+  else if (v >= 5.0) s = 64 + ((v - 5.0) / 0.5) * 10;
+  else if (v >= 4.5) s = 52 + ((v - 4.5) / 0.5) * 12;
+  else if (v >= 4.0) s = 38 + ((v - 4.0) / 0.5) * 14;
+  else s = clamp(36 + (v - 3.0) * 14, 10, 36);
   const sensv = Number(sens) || 1;
-  if (sensv !== 1) s = 85 + (s - 85) * sensv;
+  if (sensv !== 1) s = 70 + (s - 70) * sensv;
   return clamp(Math.round(s), 0, 100);
 }
 
-/** 海钓潮流因子：中速活流（0.25–0.65 m/h）最高 + 满/干潮转流 ±45min 高斯峰 */
+/** 海钓潮流因子：中速活流（0.25–0.65 m/h）+ 满/干潮转流 ±45min 高斯峰 */
 function tideFlowFactor(h, tide, extremeDistMin, profile, isSea) {
   if (!isSea) return 70;
   const speed = Math.abs(tideRateAt(h, tide));
   let s;
-  if (speed >= 0.25 && speed <= 0.65) s = 96;
-  else if (speed > 0.65 && speed <= 0.9) s = 84;
-  else if (speed > 0.9) s = 70;
-  else if (speed >= 0.1) s = 72;
-  else s = 58;
+  if (speed >= 0.25 && speed <= 0.65) s = 80;
+  else if (speed > 0.65 && speed <= 0.9) s = 68;
+  else if (speed > 0.9) s = 54;
+  else if (speed >= 0.1) s = 58;
+  else s = 44;
   const trend = tide.hourly[h]?.trend;
-  if (trend === 'rising' && speed >= 0.15 && speed <= 0.9) s += 3;
+  if (trend === 'rising' && speed >= 0.15 && speed <= 0.9) s += 4;
   const gauss = Math.exp(-0.5 * Math.pow(extremeDistMin / 45, 2));
-  s += (profile.tidePeak || 12) * gauss;
+  s += (profile.tidePeak || 12) * 0.85 * gauss;
   return clamp(Math.round(s), 0, 100);
 }
 
@@ -885,13 +897,13 @@ function solunarFactor(h, ctx, sens) {
   const dMajor = Math.min(...ctx.major.map((t) => minuteDiffCircular(m, t)));
   const dMinor = Math.min(...ctx.minor.map((t) => minuteDiffCircular(m, t)));
   let s;
-  if (dMajor <= 30) s = 100;
-  else if (dMajor <= 60) s = 92;
-  else if (dMinor <= 30) s = 88;
-  else if (dMinor <= 60) s = 82;
-  else s = 68;
+  if (dMajor <= 30) s = 88;
+  else if (dMajor <= 60) s = 78;
+  else if (dMinor <= 30) s = 74;
+  else if (dMinor <= 60) s = 66;
+  else s = 48;
   const sensv = Number(sens) || 1;
-  if (sensv !== 1) s = 75 + (s - 75) * sensv;
+  if (sensv !== 1) s = 62 + (s - 62) * sensv;
   return clamp(Math.round(s), 0, 100);
 }
 
@@ -916,12 +928,12 @@ function windFactor(h, tw, weather, profile, isSea) {
 function freshwaterWindFactor(tw, profile) {
   const wind = Math.max(0, Number(tw.windSpeedMs) || 0);
   const gust = Math.max(0, Number(tw.windGustMs) || 0);
-  let s = 96;
-  // 2-4 级微风/和风最佳；5 级起随平均风速线性平滑衰减
-  if (wind > 5.0) s -= (wind - 5.0) * 8.5;
+  let s = 84;
+  // 2-3 级微风/和风最佳；5 级起随平均风速线性平滑衰减
+  if (wind > 5.0) s -= (wind - 5.0) * 7.8;
   else if (wind < 1.5) s -= (1.5 - wind) * 6;
   // 阵风平滑扣分：10m/s 起线性连续，不设悬崖断层
-  if (gust > 10) s -= (gust - 10) * 3.8;
+  if (gust > 10) s -= (gust - 10) * 3.4;
   // 鱼种对风更敏感（鲫鱼/鲤鱼 windExtra 更大）额外平滑扣分
   if (wind > 5.5) s -= Math.min(10, (wind - 5.5) * (profile.windExtra || 5) * 0.35);
   return clamp(Math.round(s), 0, 100);
@@ -989,7 +1001,7 @@ function buildAlgorithmNote({ factorBreakdown, isSea, allBlocked, anyBlocked, me
 }
 
 function ratingLabelOf(score) {
-  if (score >= 85) return '爆护';
+  if (score >= 80) return '爆护';
   if (score >= 68) return '有口';
   if (score >= 52) return '一般';
   if (score >= 38) return '偏弱';
@@ -1079,7 +1091,7 @@ export function buildSpeciesForecast(data, hourly, safetyAlert) {
         weights.wind * fWind;
       // 昼夜/光照习惯 + 冬季晴天午后浅水升温窗口 + 季节活跃度
       s += hourAdjustment(h, profile, sr, ss, sunny);
-      s += info.activity === '高' ? 4 : info.activity === '中' ? 0 : -8;
+      s += info.activity === '高' ? 5 : info.activity === '中' ? -3 : -11;
       s = clamp(Math.round(s), 0, 100);
 
       const rawScore = clamp(Math.round(s), 0, 100);

@@ -196,13 +196,13 @@ export function scoreToSpeciesRating(score: number, blocked = false): {
   if (blocked || score <= 37) {
     return { ratingLabel: '谨慎', fishIcons: 1, activity: '谨慎' };
   }
-  if (score >= 84) {
+  if (score >= 80) {
     return { ratingLabel: '爆护', fishIcons: 3, activity: '极高' };
   }
-  if (score >= 72) {
+  if (score >= 68) {
     return { ratingLabel: '有口', fishIcons: score >= 78 ? 3 : 2, activity: '高' };
   }
-  if (score >= 58) {
+  if (score >= 52) {
     return { ratingLabel: '一般', fishIcons: 2, activity: '中' };
   }
   return { ratingLabel: '偏弱', fishIcons: 1, activity: '偏弱' };
