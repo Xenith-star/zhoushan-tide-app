@@ -1,0 +1,107 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [master, main]
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: '可选：内置默认后端 API 地址（如 https://your-app.vercel.app）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Run backend tests
+        run: node backend/scripts/selftest.mjs
+
+      - name: Install frontend dependencies & build web bundle
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.VITE_API_BASE_URL || '' }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Generate Capacitor Android project & sync assets
+        working-directory: frontend
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Configure Android manifest (cleartext LAN HTTP, icons & version)
+        working-directory: frontend
+        run: node scripts/configure-android.mjs
+
+      - name: Build Debug APK (directly installable on Android)
+        working-directory: frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Rename APK output
+        id: apk
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" == v* ]]; then
+            VER="$TAG"
+          else
+            VER="v1.0.0-build${GITHUB_RUN_NUMBER}"
+          fi
+          OUT_NAME="zhoushan-tide-${VER}.apk"
+          cp frontend/android/app/build/outputs/apk/debug/app-debug.apk "$OUT_NAME"
+          echo "apk_name=$OUT_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.apk_name }}
+          path: ${{ steps.apk.outputs.apk_name }}
+          retention-days: 30
+
+      - name: Publish GitHub Release on version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 舟山潮汐渔情 ${{ github.ref_name }}
+          body: |
+            ## 舟山潮汐渔情 ${{ github.ref_name }}
+
+            - 舟山 7 大站点实时潮汐（自动融合舟山引航站实测水位基准校准）
+            - 未来 7 天 168h 连续潮汐曲线与逐小时天气矩阵
+            - 9 种鱼类分时段钓鱼指数与安全红线预警
+            - 舟山交互式钓点地图（支持自定义钓点与本地备份）
+            - 支持 PWA 桌面安装与 Android APK 客户端
+
+            > 安装提示：下载下方 `.apk` 文件到安卓手机安装即可；可在 App 内「设置 → 后端服务地址」配置云端或局域网实时接口，未配置也可离线使用调和潮汐与季节参考数据。
+          files: ${{ steps.apk.outputs.apk_name }}

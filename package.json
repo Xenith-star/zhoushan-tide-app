@@ -1,0 +1,17 @@
+{
+  "name": "zhoushan-tide-fishing-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "舟山潮汐渔情 Web App (PWA) - 无服务器潮汐、天气、海钓黄金时段与交互式钓点地图",
+  "scripts": {
+    "dev:backend": "node backend/server.js",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "test:backend": "node backend/scripts/selftest.mjs",
+    "test:audit": "node tests/backend-audit.mjs"
+  },
+  "engines": {
+    "node": ">=18.17"
+  }
+}

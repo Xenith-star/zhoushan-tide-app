@@ -1,0 +1,16 @@
+{
+  "name": "zhoushan-tide-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "舟山潮汐渔情 Web App 无服务器后端 API 与渔情引擎",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "test": "node scripts/selftest.mjs"
+  },
+  "engines": {
+    "node": ">=18.17"
+  }
+}
