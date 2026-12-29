@@ -18,6 +18,11 @@ import {
 import type { DashboardResponse, HealthResponse } from '../types/api';
 import { apiClient, isNativeApp, isStandaloneMode } from '../services/api';
 import {
+  APP_VERSION,
+  checkForAppUpdate,
+  type AppUpdateInfo,
+} from '../services/updateChecker';
+import {
   FONT_SIZE_OPTIONS,
   clearQWeatherConfig,
   loadApiBaseUrl,
@@ -34,6 +39,7 @@ interface SettingsViewProps {
   onConfigChanged: () => void;
   fontSizeScale: FontSizeScale;
   onChangeFontSize: (scale: FontSizeScale) => void;
+  onFoundUpdate?: (info: AppUpdateInfo) => void;
   onClose?: () => void;
 }
 
@@ -42,6 +48,7 @@ export function SettingsView({
   onConfigChanged,
   fontSizeScale,
   onChangeFontSize,
+  onFoundUpdate,
   onClose,
 }: SettingsViewProps) {
   const [apiKey, setApiKey] = useState(() => loadQWeatherConfig().apiKey);
@@ -53,6 +60,33 @@ export function SettingsView({
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
   const [healthError, setHealthError] = useState<string | null>(null);
+
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateMessage, setUpdateMessage] = useState<{ kind: 'ok' | 'info' | 'err'; text: string } | null>(null);
+
+  const handleCheckUpdate = async () => {
+    setUpdateChecking(true);
+    setUpdateMessage(null);
+    try {
+      const res = await checkForAppUpdate({ force: true });
+      if (res?.hasUpdate) {
+        setUpdateMessage({ kind: 'ok', text: `发现新版本 v${res.latestVersion}，已弹出更新窗口。` });
+        onFoundUpdate?.(res);
+      } else {
+        setUpdateMessage({
+          kind: 'info',
+          text: `当前已是最新版本 v${APP_VERSION}${res ? `（云端最新 v${res.latestVersion}）` : ''}。`,
+        });
+      }
+    } catch (err) {
+      setUpdateMessage({
+        kind: 'err',
+        text: err instanceof Error ? err.message : '检查更新失败，请稍后重试',
+      });
+    } finally {
+      setUpdateChecking(false);
+    }
+  };
 
   const checkHealth = useCallback(async () => {
     setHealthLoading(true);
@@ -476,6 +510,51 @@ export function SettingsView({
             在 iPhone Safari 点击底部「分享 → 添加到主屏幕」，或在 Android Chrome 点击菜单「添加到主屏幕 / 安装应用」，即可全屏启动舟山潮汐渔情。
           </p>
         </div>
+      </section>
+
+      {/* App Version & Auto-Update Check Card */}
+      <section className="rounded-2xl border border-sky-400/25 bg-[#132946] p-5 shadow-[0_6px_22px_rgba(2,8,20,0.35)]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/30">
+              <Smartphone className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-extrabold text-white">应用版本与自动更新</h2>
+                <span className="rounded-full border border-sky-400/40 bg-sky-500/20 px-2 py-0.5 text-[11px] font-bold text-sky-200 tabular-nums">
+                  v{APP_VERSION}
+                </span>
+              </div>
+              <p className="text-xs text-sky-300">
+                安卓端打开时自动检测新版本并弹窗提醒 · 正式版固定签名支持无损覆盖安装
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleCheckUpdate()}
+            disabled={updateChecking}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:brightness-110 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${updateChecking ? 'animate-spin' : ''}`} />
+            {updateChecking ? '检测中…' : '检查更新'}
+          </button>
+        </div>
+
+        {updateMessage && (
+          <div
+            className={`mt-3 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+              updateMessage.kind === 'ok'
+                ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                : updateMessage.kind === 'err'
+                  ? 'border-amber-400/40 bg-amber-950/50 text-amber-200'
+                  : 'border-sky-400/30 bg-[#0D1E36] text-sky-100'
+            }`}
+          >
+            {updateMessage.text}
+          </div>
+        )}
       </section>
 
       {/* Disclaimer Footer */}

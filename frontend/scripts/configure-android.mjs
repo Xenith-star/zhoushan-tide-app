@@ -24,13 +24,39 @@ if (fs.existsSync(manifestPath)) {
   }
 }
 
-// 2. Sync versionName & versionCode in app/build.gradle
+// 2. Sync versionName, versionCode & release signing config in app/build.gradle
 const gradlePath = path.join(androidDir, 'app', 'build.gradle');
 if (fs.existsSync(gradlePath)) {
   let gradle = fs.readFileSync(gradlePath, 'utf8');
   gradle = gradle
     .replace(/versionCode\s+\d+/, `versionCode ${versionCode}`)
     .replace(/versionName\s+"[^"]+"/, `versionName "${versionName}"`);
+
+  if (!gradle.includes('signingConfigs')) {
+    gradle = gradle.replace(
+      /buildTypes\s*\{\s*release\s*\{[\s\S]*?\}\s*\}/,
+      `signingConfigs {
+        release {
+            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv("ANDROID_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }`
+    );
+  }
   fs.writeFileSync(gradlePath, gradle, 'utf8');
 }
 

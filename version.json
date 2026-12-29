@@ -1,0 +1,14 @@
+{
+  "version": "1.2.0",
+  "tag": "v1.2.0",
+  "publishedAt": "2026-12-29T17:15:00+08:00",
+  "apkName": "zhoushan-tide-v1.2.0.apk",
+  "downloadUrl": "https://github.com/Xenith-star/zhoushan-tide-app/releases/download/v1.2.0/zhoushan-tide-v1.2.0.apk",
+  "releasePageUrl": "https://github.com/Xenith-star/zhoushan-tide-app/releases/tag/v1.2.0",
+  "releaseNotes": [
+    "新增正式版固定签名证书，后续所有新版 APK 均支持无损覆盖安装（保留私人钓点与设置）",
+    "新增启动自动检测更新弹窗，发现新版自动提醒并支持直链/国内备用加速下载",
+    "设置页新增「应用版本与更新检查」入口，随时一键检测最新版本",
+    "延续免服务器原生直连模式，无需开电脑或部署后端，安装即看实时天气、舟山引航站校准潮位与 9 鱼种鱼情"
+  ]
+}

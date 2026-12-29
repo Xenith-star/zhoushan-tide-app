@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 
+declare const __APP_VERSION__: string;
+
 declare module '@backend-engine/http.js' {
   export interface HttpTransportRequest {
     url: string;

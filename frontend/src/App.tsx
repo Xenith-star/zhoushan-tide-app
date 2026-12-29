@@ -6,7 +6,12 @@ import type {
   Station,
   WeekSummaryItem,
 } from './types/api';
-import { apiClient } from './services/api';
+import { apiClient, isNativeApp } from './services/api';
+import {
+  checkForAppUpdate,
+  ignoreUpdateVersion,
+  type AppUpdateInfo,
+} from './services/updateChecker';
 import {
   DEFAULT_FISHING_METHOD,
   DEFAULT_SPECIES_ID,
@@ -38,6 +43,7 @@ import { FishingPage } from './components/pages/FishingPage';
 import { CalendarPage } from './components/pages/CalendarPage';
 import { SpotsMapView } from './components/SpotsMapView';
 import { SettingsView } from './components/SettingsView';
+import { UpdateModal } from './components/UpdateModal';
 import { StatusNoticeBanner } from './components/ui/Badges';
 
 const AUTO_REFRESH_MS = 5 * 60 * 1000;
@@ -109,6 +115,28 @@ function ZhoushanAppContent() {
   const [customSpots, setCustomSpots] = useState<FishingSpot[]>(() => loadCustomSpots());
 
   const [refreshNonce, setRefreshNonce] = useState(0);
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
+
+  // Automatic silent update check on native Android launch (2.5s delay so startup stays instant)
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      checkForAppUpdate({ force: false })
+        .then((res) => {
+          if (active && res?.hasUpdate) {
+            setUpdateInfo(res);
+          }
+        })
+        .catch(() => {
+          // Silent failure on offline startup
+        });
+    }, 2500);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   // Keep root html fontSize synced whenever fontSizeScale changes
   useEffect(() => {
@@ -357,6 +385,7 @@ function ZhoushanAppContent() {
             onConfigChanged={handleManualRefresh}
             fontSizeScale={fontSizeScale}
             onChangeFontSize={handleChangeFontSize}
+            onFoundUpdate={(info) => setUpdateInfo(info)}
             onClose={() => setSettingsOpen(false)}
           />
         ) : (
@@ -442,6 +471,18 @@ function ZhoushanAppContent() {
 
       {/* Bottom Floating Deep Ocean Glassmorphism 6-Tab Dock */}
       <BottomDock activeTab={activeTab} onSelectTab={handleSelectTab} />
+
+      {/* In-App Auto-Update Modal */}
+      {updateInfo && (
+        <UpdateModal
+          info={updateInfo}
+          onDismiss={() => setUpdateInfo(null)}
+          onIgnoreVersion={(ver) => {
+            ignoreUpdateVersion(ver);
+            setUpdateInfo(null);
+          }}
+        />
+      )}
     </div>
   );
 }
