@@ -1,6 +1,6 @@
 {
   "name": "zhoushan-tide-fishing-pwa",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "舟山潮汐渔情 Web App (PWA) - 无服务器潮汐、天气、海钓黄金时段与交互式钓点地图",

@@ -261,6 +261,7 @@ function ZhoushanAppContent() {
   }, []);
 
   const handleManualRefresh = useCallback(() => {
+    apiClient.clearLocalCache();
     setRefreshNonce((n) => n + 1);
   }, []);
 

@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import type {
   CalendarResponse,
   DashboardResponse,
@@ -8,6 +9,24 @@ import type {
   StationsResponse,
 } from '../types/api';
 import { loadApiBaseUrl, loadQWeatherConfig } from './storage';
+import { clearStandaloneCache, standaloneApiClient } from './standaloneEngine';
+
+export function isNativeApp(): boolean {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 原生安卓 App 在未配置自定义后端地址时，默认启用「手机端原生直连引擎」：
+ * 无需任何个人电脑或中转服务器，手机直接联网获取 Open-Meteo / 和风天气 / 舟山引航站实测数据并在本地计算鱼情。
+ */
+export function isStandaloneMode(): boolean {
+  if (loadApiBaseUrl()) return false;
+  return isNativeApp();
+}
 
 function resolveApiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
@@ -109,29 +128,39 @@ async function requestJson<T>(
 }
 
 export const apiClient = {
+  clearLocalCache(): void {
+    clearStandaloneCache();
+  },
+
   getHealth(signal?: AbortSignal): Promise<HealthResponse> {
+    if (isStandaloneMode()) return standaloneApiClient.getHealth();
     return requestJson<HealthResponse>('/api/health', { timeoutMs: 6000, signal });
   },
 
   getStations(signal?: AbortSignal): Promise<StationsResponse> {
+    if (isStandaloneMode()) return standaloneApiClient.getStations();
     return requestJson<StationsResponse>('/api/stations', { timeoutMs: 8000, signal });
   },
 
   getDashboard(station: string, date: string, signal?: AbortSignal): Promise<DashboardResponse> {
+    if (isStandaloneMode()) return standaloneApiClient.getDashboard(station, date);
     const qs = new URLSearchParams({ station, date }).toString();
     return requestJson<DashboardResponse>(`/api/dashboard?${qs}`, { timeoutMs: 12000, signal });
   },
 
   getCalendar(station: string, month: string, signal?: AbortSignal): Promise<CalendarResponse> {
+    if (isStandaloneMode()) return standaloneApiClient.getCalendar(station, month);
     const qs = new URLSearchParams({ station, month }).toString();
     return requestJson<CalendarResponse>(`/api/calendar?${qs}`, { timeoutMs: 10000, signal });
   },
 
   getPresetSpots(signal?: AbortSignal): Promise<PresetSpotsResponse> {
+    if (isStandaloneMode()) return standaloneApiClient.getPresetSpots();
     return requestJson<PresetSpotsResponse>('/api/spots/presets', { timeoutMs: 8000, signal });
   },
 
   getSpotAdvice(payload: SpotAdviceRequest, signal?: AbortSignal): Promise<SpotAdviceResponse> {
+    if (isStandaloneMode()) return standaloneApiClient.getSpotAdvice(payload);
     return requestJson<SpotAdviceResponse>('/api/advice/spot', {
       method: 'POST',
       body: payload,

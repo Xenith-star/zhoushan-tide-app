@@ -59,10 +59,9 @@ npm.cmd run dev
 ## 手机客户端（PWA + Capacitor 安卓 APK）
 
 - **PWA 桌面安装**：内置 `manifest.json`、应用图标与 Service Worker（`frontend/public/sw.js`），手机浏览器访问后可直接「添加到主屏幕」作为全屏 App 使用。
-- **Android APK 云端自动打包**：仓库内置 Capacitor 配置（`frontend/capacitor.config.ts`）与 GitHub Actions 工作流（`.github/workflows/build-android-apk.yml`）：
-  - 每次推送到 `master` / `main` 自动构建可安装 APK 并上传到 **Actions Artifacts**；
-  - 推送版本标签（如 `v1.0.0`）会自动创建 **GitHub Release** 并附上 `zhoushan-tide-v1.0.0.apk`；
-  - 可在 GitHub 仓库 `Settings → Secrets and variables → Actions → Variables` 中设置 `VITE_API_BASE_URL` 将云端接口地址打进 APK，或在手机 App 内「设置 → 后端服务地址」随时填写。
+- **Android APK 免服务器直连 & 云端自动打包**：仓库内置 Capacitor 配置（`frontend/capacitor.config.ts`）与 GitHub Actions 工作流（`.github/workflows/build-android-apk.yml`）：
+  - 安卓 APK 内置完整潮汐、实测校准与 9 鱼种评分引擎，通过 Capacitor 原生 HTTP 直接连接 Open-Meteo / 舟山引航站 / 和风天气，**无需开启个人主机或部署后端服务器，安装即用**；
+  - 推送版本标签（如 `v1.1.0`）会自动创建 **GitHub Release** 并附上可直接安装的 `.apk`。
 
 ---
 

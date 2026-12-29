@@ -79,7 +79,7 @@ jobs:
           if [[ "$TAG" == v* ]]; then
             VER="$TAG"
           else
-            VER="v1.0.0-build${GITHUB_RUN_NUMBER}"
+            VER="v1.1.0-build${GITHUB_RUN_NUMBER}"
           fi
           OUT_NAME="zhoushan-tide-${VER}.apk"
           cp frontend/android/app/build/outputs/apk/debug/app-debug.apk "$OUT_NAME"
@@ -101,11 +101,12 @@ jobs:
           body: |
             ## 舟山潮汐渔情 ${{ github.ref_name }}
 
+            - **免服务器原生直连**：安卓 APK 内置完整潮汐与 9 鱼种评分引擎，通过 Capacitor 原生 HTTP 直接连接 Open-Meteo 实时天气海况与舟山引航站实测水位，**无需开启个人电脑或部署任何后端服务器，安装打开即用**
+            - **支持独立和风天气 Key**：每位用户可在「设置」页填入自己的和风天气 API Key，直连和风获取更精细气象预报，额度完全独立
             - 舟山 7 大站点实时潮汐（自动融合舟山引航站实测水位基准校准）
             - 未来 7 天 168h 连续潮汐曲线与逐小时天气矩阵
             - 9 种鱼类分时段钓鱼指数与安全红线预警
             - 舟山交互式钓点地图（支持自定义钓点与本地备份）
-            - 支持 PWA 桌面安装与 Android APK 客户端
 
-            > 安装提示：下载下方 `.apk` 文件到安卓手机安装即可；可在 App 内「设置 → 后端服务地址」配置云端或局域网实时接口，未配置也可离线使用调和潮汐与季节参考数据。
+            > 安装提示：下载下方 `.apk` 文件到安卓手机安装即可直接联网使用，无需配置任何服务器地址。
           files: ${{ steps.apk.outputs.apk_name }}

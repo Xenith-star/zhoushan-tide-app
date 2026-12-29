@@ -16,7 +16,7 @@ import {
   Type,
 } from 'lucide-react';
 import type { DashboardResponse, HealthResponse } from '../types/api';
-import { apiClient } from '../services/api';
+import { apiClient, isNativeApp, isStandaloneMode } from '../services/api';
 import {
   FONT_SIZE_OPTIONS,
   clearQWeatherConfig,
@@ -76,10 +76,16 @@ export function SettingsView({
     e.preventDefault();
     saveQWeatherConfig({ apiKey, apiHost });
     saveApiBaseUrl(apiBaseUrl);
+    apiClient.clearLocalCache();
+    const standalone = isStandaloneMode();
     setSaveFeedback(
       apiKey.trim()
-        ? '已保存接口与和风天气配置到本地，正在使用新配置刷新实况数据。'
-        : '配置已更新：当前未填和风 Key，将使用免费实况兜底模式。'
+        ? standalone
+          ? '已保存和风天气 Key，手机端将直接连接和风天气刷新实况与鱼情（无需任何中转服务器）。'
+          : '已保存接口与和风天气配置到本地，正在使用新配置刷新实况数据。'
+        : standalone
+          ? '配置已更新：当前处于手机端免服务器直连模式，自动直连免费实况与舟山引航站。'
+          : '配置已更新：当前未填和风 Key，将使用免费实况兜底模式。'
     );
     onConfigChanged();
     void checkHealth();
@@ -88,13 +94,20 @@ export function SettingsView({
   const handleReset = () => {
     clearQWeatherConfig();
     saveApiBaseUrl('');
+    apiClient.clearLocalCache();
     setApiKey('');
     setApiHost('');
     setApiBaseUrl('');
-    setSaveFeedback('已清空本地 Key 与自定义接口地址，恢复默认同域 + 免 Key 实况模式。');
+    setSaveFeedback(
+      isNativeApp()
+        ? '已恢复默认：手机端免服务器直连模式（Open-Meteo 实时天气 + 舟山引航站实测校准）。'
+        : '已清空本地 Key 与自定义接口地址，恢复默认同域 + 免 Key 实况模式。'
+    );
     onConfigChanged();
     void checkHealth();
   };
+
+  const standaloneActive = isStandaloneMode();
 
   const official = dashboard?.meta.sources.official;
   const activeFontOpt =
@@ -245,7 +258,7 @@ export function SettingsView({
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-sky-200">
-                后端服务地址（安卓 APK / 跨端连接必填，网页端留空即可）
+                自定义后端中转地址（可选，安卓 App 留空即可免服务器直连）
               </label>
               <input
                 type="url"
@@ -254,7 +267,7 @@ export function SettingsView({
                   setApiBaseUrl(e.target.value);
                   setSaveFeedback(null);
                 }}
-                placeholder="例如 https://your-app.vercel.app 或局域网 http://192.168.1.10:4173"
+                placeholder="默认留空（安卓端自动直连实况源；如需走自建云端/局域网可填 https://...）"
                 className="mt-1.5 w-full rounded-xl border border-sky-400/25 bg-[#0D1E36] px-3.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-500/30"
               />
             </div>
@@ -314,14 +327,18 @@ export function SettingsView({
                 <div className="flex items-center justify-between rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2.5">
                   <span className="flex items-center gap-1.5 font-bold text-emerald-300">
                     <CheckCircle2 className="h-4 w-4" />
-                    后端服务在线
+                    {standaloneActive ? '手机端免服务器直连在线' : '后端服务在线'}
                   </span>
                   <span className="font-mono text-[11px] text-emerald-200">{health.service}</span>
                 </div>
                 <div className="flex items-center justify-between rounded-xl bg-[#0D1E36] px-3.5 py-2.5">
-                  <span className="text-sky-300">服务端环境变量 Key</span>
+                  <span className="text-sky-300">{standaloneActive ? '运行模式' : '服务端环境变量 Key'}</span>
                   <span className="font-semibold text-white">
-                    {health.hasServerQWeatherKey ? '已配置' : '未配置（使用前端或免费兜底）'}
+                    {standaloneActive
+                      ? 'App 原生直连（无需电脑主机/中转服）'
+                      : health.hasServerQWeatherKey
+                        ? '已配置'
+                        : '未配置（使用前端或免费兜底）'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-xl bg-[#0D1E36] px-3.5 py-2.5">
