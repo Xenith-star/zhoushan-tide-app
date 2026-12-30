@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import type { FishingSpot } from '../../types/api';
 import { ZHOUSHAN_MAP_CENTER } from '../../services/constants';
+import { wgs84ToGcj02, type UserLocation } from '../../services/geolocation';
 
 export type MapLayerType = 'amap-standard' | 'amap-satellite' | 'osm';
 
@@ -10,6 +11,11 @@ interface ZhoushanLeafletMapProps {
   selectedSpotId: string | null;
   layerType: MapLayerType;
   addMode: boolean;
+  userLocation?: UserLocation | null;
+  recenterToken?: number;
+  softRecenterToken?: number;
+  resetZhoushanToken?: number;
+  onUserMapInteract?: () => void;
   onSelectSpot: (spot: FishingSpot) => void;
   onMapPickLocation: (lat: number, lng: number) => void;
 }
@@ -45,6 +51,38 @@ function createSpotDivIcon(isPreset: boolean, isSelected: boolean): L.DivIcon {
     iconAnchor: [18, 40],
     tooltipAnchor: [0, -36],
   });
+}
+
+function createUserLocationIcon(): L.DivIcon {
+  return L.divIcon({
+    className: 'zhoushan-user-marker',
+    html: `
+      <div class="gps-user-dot-wrap">
+        <span class="gps-user-pulse"></span>
+        <span class="gps-user-core"></span>
+      </div>
+    `,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    tooltipAnchor: [0, -14],
+  });
+}
+
+function mapDisplayCoord(lat: number, lng: number, layerType: MapLayerType): [number, number] {
+  if (layerType === 'osm') return [lat, lng];
+  const gcj = wgs84ToGcj02(lat, lng);
+  return [gcj.lat, gcj.lng];
+}
+
+/**
+ * 12 个内置预置钓点存的是标准 WGS-84 坐标，在高德底图下做 GCJ-02 对齐；
+ * 用户在高德图上手动点选的自建钓点保持原坐标不动，避免已有自建点偏移。
+ */
+function spotDisplayCoord(spot: FishingSpot, layerType: MapLayerType): [number, number] {
+  if (spot.isPreset) {
+    return mapDisplayCoord(spot.lat, spot.lng, layerType);
+  }
+  return [spot.lat, spot.lng];
 }
 
 function buildTileGroup(layerType: MapLayerType): L.LayerGroup {
@@ -101,6 +139,11 @@ export function ZhoushanLeafletMap({
   selectedSpotId,
   layerType,
   addMode,
+  userLocation = null,
+  recenterToken = 0,
+  softRecenterToken = 0,
+  resetZhoushanToken = 0,
+  onUserMapInteract,
   onSelectSpot,
   onMapPickLocation,
 }: ZhoushanLeafletMapProps) {
@@ -108,13 +151,18 @@ export function ZhoushanLeafletMap({
   const mapRef = useRef<L.Map | null>(null);
   const tileGroupRef = useRef<L.LayerGroup | null>(null);
   const markerGroupRef = useRef<L.LayerGroup | null>(null);
+  const userLayerRef = useRef<L.LayerGroup | null>(null);
   const addModeRef = useRef(addMode);
+  const layerTypeRef = useRef(layerType);
   const onPickRef = useRef(onMapPickLocation);
   const onSelectRef = useRef(onSelectSpot);
+  const onUserInteractRef = useRef(onUserMapInteract);
 
   addModeRef.current = addMode;
+  layerTypeRef.current = layerType;
   onPickRef.current = onMapPickLocation;
   onSelectRef.current = onSelectSpot;
+  onUserInteractRef.current = onUserMapInteract;
 
   // Initialize Leaflet map once (zoom 11, maxZoom 21 + metric scale bar bottom-left)
   useEffect(() => {
@@ -124,7 +172,7 @@ export function ZhoushanLeafletMap({
     const map = L.map(el, {
       center: ZHOUSHAN_MAP_CENTER,
       zoom: 11,
-      minZoom: 8,
+      minZoom: 4,
       maxZoom: 21,
       zoomControl: false,
     });
@@ -140,6 +188,7 @@ export function ZhoushanLeafletMap({
       .addTo(map);
 
     markerGroupRef.current = L.layerGroup().addTo(map);
+    userLayerRef.current = L.layerGroup().addTo(map);
 
     map.on('click', (e: L.LeafletMouseEvent) => {
       if (addModeRef.current) {
@@ -149,6 +198,16 @@ export function ZhoushanLeafletMap({
         );
       }
     });
+
+    map.on('dragstart', () => {
+      onUserInteractRef.current?.();
+    });
+
+    const handleDomInteract = () => {
+      onUserInteractRef.current?.();
+    };
+    el.addEventListener('wheel', handleDomInteract, { passive: true });
+    el.addEventListener('touchstart', handleDomInteract, { passive: true });
 
     mapRef.current = map;
 
@@ -164,10 +223,13 @@ export function ZhoushanLeafletMap({
     return () => {
       window.cancelAnimationFrame(raf);
       resizeObserver.disconnect();
+      el.removeEventListener('wheel', handleDomInteract);
+      el.removeEventListener('touchstart', handleDomInteract);
       map.remove();
       mapRef.current = null;
       tileGroupRef.current = null;
       markerGroupRef.current = null;
+      userLayerRef.current = null;
     };
   }, []);
 
@@ -195,7 +257,7 @@ export function ZhoushanLeafletMap({
     }
   }, [addMode]);
 
-  // Render markers whenever spots or selection change
+  // Render fishing spot markers (align preset WGS-84 spots to GCJ-02 on AMap layers; keep custom spots untouched)
   useEffect(() => {
     const map = mapRef.current;
     const group = markerGroupRef.current;
@@ -205,7 +267,7 @@ export function ZhoushanLeafletMap({
 
     for (const spot of spots) {
       const isSelected = spot.id === selectedSpotId;
-      const marker = L.marker([spot.lat, spot.lng], {
+      const marker = L.marker(spotDisplayCoord(spot, layerType), {
         icon: createSpotDivIcon(spot.isPreset, isSelected),
         zIndexOffset: isSelected ? 500 : spot.isPreset ? 100 : 250,
       });
@@ -225,7 +287,70 @@ export function ZhoushanLeafletMap({
 
       marker.addTo(group);
     }
-  }, [spots, selectedSpotId]);
+  }, [spots, selectedSpotId, layerType]);
+
+  // Render user GPS location marker + accuracy halo (GCJ-02 adjusted for AMap tiles)
+  useEffect(() => {
+    const group = userLayerRef.current;
+    if (!group) return;
+    group.clearLayers();
+    if (!userLocation) return;
+
+    const pos = mapDisplayCoord(userLocation.lat, userLocation.lng, layerType);
+
+    if (userLocation.accuracy && userLocation.accuracy > 0) {
+      L.circle(pos, {
+        radius: Math.min(Math.max(userLocation.accuracy, 15), 1200),
+        color: '#3B82F6',
+        weight: 1.2,
+        opacity: 0.55,
+        fillColor: '#3B82F6',
+        fillOpacity: 0.16,
+        interactive: false,
+      }).addTo(group);
+    }
+
+    const userMarker = L.marker(pos, {
+      icon: createUserLocationIcon(),
+      zIndexOffset: 700,
+    });
+    userMarker.bindTooltip(
+      userLocation.accuracy
+        ? `我的当前位置（±${Math.round(userLocation.accuracy)}m）`
+        : '我的当前位置',
+      {
+        direction: 'top',
+        offset: [0, -12],
+        className: 'zhoushan-tooltip',
+      }
+    );
+    userMarker.addTo(group);
+  }, [userLocation, layerType]);
+
+  // Fly smoothly to user's current position when first fix arrives or user taps Locate button
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !userLocation || recenterToken === 0) return;
+    const pos = mapDisplayCoord(userLocation.lat, userLocation.lng, layerTypeRef.current);
+    map.flyTo(pos, Math.max(map.getZoom(), 15), { duration: 0.7 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recenterToken]);
+
+  // Gently pan when progressive GPS convergence sharpens the fix (without overriding user zoom)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !userLocation || softRecenterToken === 0) return;
+    const pos = mapDisplayCoord(userLocation.lat, userLocation.lng, layerTypeRef.current);
+    map.panTo(pos, { animate: true, duration: 0.45 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [softRecenterToken]);
+
+  // Quick fly back to Zhoushan archipelago overview
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || resetZhoushanToken === 0) return;
+    map.flyTo(ZHOUSHAN_MAP_CENTER, 11, { duration: 0.65 });
+  }, [resetZhoushanToken]);
 
   // Pan & zoom smoothly to selected spot (zoom 17 for ultra-clear shoreline/reef detail)
   useEffect(() => {
@@ -234,7 +359,7 @@ export function ZhoushanLeafletMap({
     const target = spots.find((s) => s.id === selectedSpotId);
     if (!target) return;
     const nextZoom = Math.max(map.getZoom(), 17);
-    map.flyTo([target.lat, target.lng], nextZoom, { duration: 0.55 });
+    map.flyTo(spotDisplayCoord(target, layerTypeRef.current), nextZoom, { duration: 0.55 });
   }, [selectedSpotId, spots]);
 
   return (

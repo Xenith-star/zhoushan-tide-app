@@ -308,6 +308,8 @@ export interface FishingData {
   speciesForecast?: SpeciesForecastItem[];
   summaryTips: string[];
   hourly: FishingHourlyPoint[];
+  weekSummary?: WeekSummaryItem[];
+  forecast15d?: WeekSummaryItem[];
 }
 
 export interface WeekSummaryItem {
@@ -331,6 +333,7 @@ export interface DashboardResponse {
   hourlyDetail?: HourlyDetailPoint[];
   hourlyDetail7d?: HourlyDetail7dItem[];
   weekSummary?: WeekSummaryItem[];
+  forecast15d?: WeekSummaryItem[];
   disclaimer: string;
 }
 

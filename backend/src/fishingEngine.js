@@ -617,7 +617,8 @@ export function buildFishing(data) {
   }
 
   const speciesForecast = buildSpeciesForecast(data, hourly, safetyAlert);
-  const weekSummary = buildWeekSummary(data, { overallScore });
+  const forecast15d = buildForecastSummary(data, { overallScore }, 15);
+  const weekSummary = forecast15d.slice(0, 7);
 
   return {
     overallScore,
@@ -633,6 +634,7 @@ export function buildFishing(data) {
     hourly,
     speciesForecast,
     weekSummary,
+    forecast15d,
   };
 }
 
@@ -1281,13 +1283,13 @@ function scoreSyntheticDay(dayData) {
   return { overallScore: aggregateOverall(scores, safetyAlert), safetyAlert };
 }
 
-export function buildWeekSummary(data, fishing) {
+export function buildForecastSummary(data, fishing, daysCount = 15) {
   const start = data.nowParts?.dateStr || todayBeijing();
   const weekForecast = Array.isArray(data.weekForecast) ? data.weekForecast : [];
   const fcByDate = new Map(weekForecast.map((d) => [d.date, d]));
   const result = [];
 
-  for (let i = 0; i < 7; i += 1) {
+  for (let i = 0; i < daysCount; i += 1) {
     const date = addDays(start, i);
     const weekday = weekdayOfDate(date);
     const lunarDay = chineseLunarDay(lunarInfo(date).lunarDay);
@@ -1323,6 +1325,10 @@ export function buildWeekSummary(data, fishing) {
     });
   }
   return result;
+}
+
+export function buildWeekSummary(data, fishing) {
+  return buildForecastSummary(data, fishing, 7);
 }
 
 /* ------------------------------------------------------------------ */

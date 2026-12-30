@@ -250,8 +250,8 @@ function pickWorstCode(codes) {
 }
 
 /**
- * 构建 7 天概览所需的逐日预报摘要（today 起 7 天）。
- * 复用本次已拉取的 Open-Meteo / 和风 24h 数据，缺失日期回退内置季节模型，不产生额外网络请求。
+ * 构建 15 天概览所需的逐日预报摘要（today 起 15 天，前 7 天同时服务 weekSummary）。
+ * 复用本次已拉取的 Open-Meteo（16 天） / 和风 24h 数据，缺失日期回退内置季节模型，不产生额外网络请求。
  */
 function buildWeekForecast({
   station,
@@ -265,7 +265,7 @@ function buildWeekForecast({
   selectedWeather,
 }) {
   const week = [];
-  for (let i = 0; i < 7; i += 1) {
+  for (let i = 0; i < 15; i += 1) {
     const date = addDays(today, i);
     const month = Number(date.slice(5, 7));
     let hourly;

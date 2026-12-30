@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Compass,
   Download,
   Layers,
   List,
+  LocateFixed,
   MapPinPlus,
   Upload,
   X,
@@ -10,6 +12,11 @@ import {
 import type { FishingSpot, Station } from '../types/api';
 import { exportCustomSpotsJson, parseImportedSpotsJson } from '../services/storage';
 import { ZHOUSHAN_MAP_CENTER, getBeijingDateString } from '../services/constants';
+import {
+  distanceMeters,
+  startProgressiveLocate,
+  type UserLocation,
+} from '../services/geolocation';
 import { ZhoushanLeafletMap, type MapLayerType } from './map/ZhoushanLeafletMap';
 import { SpotFormModal } from './map/SpotFormModal';
 import { SpotAdviceDrawer } from './map/SpotAdviceDrawer';
@@ -47,7 +54,18 @@ export function SpotsMapView({
   const [editingSpot, setEditingSpot] = useState<FishingSpot | null>(null);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [recenterToken, setRecenterToken] = useState(0);
+  const [softRecenterToken, setSoftRecenterToken] = useState(0);
+  const [resetZhoushanToken, setResetZhoushanToken] = useState(0);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const autoLocatedRef = useRef(false);
+  const cancelLocateRef = useRef<(() => void) | null>(null);
+  const allowAutoRecenterRef = useRef(true);
+  const lastCenteredLocRef = useRef<UserLocation | null>(null);
+  const initialFixAccuracyRef = useRef<number | undefined>(undefined);
 
   const allSpots = useMemo(() => [...presetSpots, ...customSpots], [presetSpots, customSpots]);
 
@@ -73,12 +91,107 @@ export function SpotsMapView({
     };
   }, [selectedSpot, showListPanel]);
 
-  const showToast = (type: 'ok' | 'err', text: string) => {
+  const showToast = useCallback((type: 'ok' | 'err', text: string) => {
     setToast({ type, text });
     window.setTimeout(() => {
       setToast((prev) => (prev?.text === text ? null : prev));
     }, 3600);
-  };
+  }, []);
+
+  const handleLocateMe = useCallback(
+    (opts: { isAuto?: boolean } = {}) => {
+      // Cancel any in-flight GPS convergence watch before starting a fresh one
+      cancelLocateRef.current?.();
+      cancelLocateRef.current = null;
+
+      allowAutoRecenterRef.current = true;
+      initialFixAccuracyRef.current = undefined;
+      setLocating(true);
+
+      // If user explicitly tapped the Locate button and we already have a location, immediately fly there while refreshing
+      if (!opts.isAuto && userLocation) {
+        setSelectedSpotId(null);
+        setRecenterToken((t) => t + 1);
+        lastCenteredLocRef.current = userLocation;
+      }
+
+      cancelLocateRef.current = startProgressiveLocate(
+        {
+          onUpdate: (loc, meta) => {
+            setUserLocation(loc);
+
+            if (meta.isFirstFix) {
+              initialFixAccuracyRef.current = loc.accuracy;
+              if (allowAutoRecenterRef.current) {
+                setSelectedSpotId(null);
+                setRecenterToken((t) => t + 1);
+                lastCenteredLocRef.current = loc;
+              }
+              if (meta.isConverged && loc.accuracy) {
+                showToast('ok', `已精准定位到当前位置（精度 ±${loc.accuracy}m）`);
+              } else if (loc.accuracy) {
+                showToast('ok', `已定位到当前位置（精度 ±${loc.accuracy}m，正在搜星优化…）`);
+              } else {
+                showToast('ok', '已定位到当前位置');
+              }
+            } else if (allowAutoRecenterRef.current && lastCenteredLocRef.current) {
+              const movedM = distanceMeters(lastCenteredLocRef.current, loc);
+              if (movedM >= 20) {
+                setSoftRecenterToken((t) => t + 1);
+                lastCenteredLocRef.current = loc;
+              }
+            }
+          },
+          onDone: (finalLoc, reason) => {
+            cancelLocateRef.current = null;
+            setLocating(false);
+            const initAcc = initialFixAccuracyRef.current;
+            const finalAcc = finalLoc.accuracy;
+            if (
+              reason === 'converged' &&
+              finalAcc !== undefined &&
+              initAcc !== undefined &&
+              initAcc - finalAcc >= 10
+            ) {
+              showToast('ok', `已精准锁定当前位置（精度优化至 ±${finalAcc}m）`);
+            } else if (
+              reason === 'timeout-with-fix' &&
+              finalAcc !== undefined &&
+              initAcc !== undefined &&
+              initAcc - finalAcc >= 15
+            ) {
+              showToast('ok', `定位精度已优化至 ±${finalAcc}m`);
+            }
+          },
+          onError: (msg) => {
+            cancelLocateRef.current = null;
+            setLocating(false);
+            if (opts.isAuto) {
+              showToast('err', `${msg}（已默认展示舟山海域，可点右下角定位按钮重试）`);
+            } else {
+              showToast('err', msg);
+            }
+          },
+        },
+        { targetAccuracyM: 15, maxDurationMs: 12000 }
+      );
+    },
+    [showToast, userLocation]
+  );
+
+  // Opening the Spots tab automatically locates the user's current position first;
+  // Leaving the Spots tab immediately stops GPS watch to save battery.
+  useEffect(() => {
+    if (!autoLocatedRef.current) {
+      autoLocatedRef.current = true;
+      handleLocateMe({ isAuto: true });
+    }
+    return () => {
+      cancelLocateRef.current?.();
+      cancelLocateRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleExportJson = () => {
     if (customSpots.length === 0) {
@@ -363,11 +476,20 @@ export function SpotsMapView({
               selectedSpotId={selectedSpotId}
               layerType={layerType}
               addMode={addMode}
+              userLocation={userLocation}
+              recenterToken={recenterToken}
+              softRecenterToken={softRecenterToken}
+              resetZhoushanToken={resetZhoushanToken}
+              onUserMapInteract={() => {
+                allowAutoRecenterRef.current = false;
+              }}
               onSelectSpot={(spot) => {
+                allowAutoRecenterRef.current = false;
                 setSelectedSpotId(spot.id);
                 setShowListPanel(false);
               }}
               onMapPickLocation={(lat, lng) => {
+                allowAutoRecenterRef.current = false;
                 setEditingSpot(null);
                 setPendingCoords({ lat, lng });
               }}
@@ -376,6 +498,10 @@ export function SpotsMapView({
             {/* Floating Legend positioned Top-Left (keeps Bottom-Left 100% clear for Metric Scale Bar!) */}
             <div className="pointer-events-none absolute top-3 left-3 z-[400] flex items-center gap-2.5 rounded-xl border border-sky-400/35 bg-[#0B1C33]/88 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-md backdrop-blur-md">
               <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#3B82F6] ring-2 ring-blue-300/60" />
+                我的位置
+              </span>
+              <span className="inline-flex items-center gap-1">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#38BDF8]" />
                 预置点
               </span>
@@ -383,6 +509,36 @@ export function SpotsMapView({
                 <span className="h-2.5 w-2.5 rounded-full bg-[#FBBF24]" />
                 自建点
               </span>
+            </div>
+
+            {/* Floating Map GPS & Zhoushan Quick-Jump Buttons (Right-side above Leaflet Zoom controls) */}
+            <div className="absolute right-2.5 bottom-24 z-[400] flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  allowAutoRecenterRef.current = false;
+                  setSelectedSpotId(null);
+                  setResetZhoushanToken((t) => t + 1);
+                }}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/35 bg-[#0F2440]/95 text-sky-200 shadow-[0_6px_18px_rgba(2,8,20,0.55)] backdrop-blur-md transition active:scale-95 hover:border-sky-400 hover:bg-sky-500/25 hover:text-white"
+                title="回到舟山海域全景"
+                aria-label="回到舟山海域全景"
+              >
+                <Compass className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLocateMe({ isAuto: false })}
+                className={`flex h-10 w-10 items-center justify-center rounded-xl border shadow-[0_6px_18px_rgba(2,8,20,0.55)] backdrop-blur-md transition active:scale-95 ${
+                  userLocation
+                    ? 'border-sky-300/70 bg-gradient-to-br from-sky-500 to-cyan-500 text-white'
+                    : 'border-sky-400/35 bg-[#0F2440]/95 text-sky-200 hover:border-sky-400 hover:bg-sky-500/25 hover:text-white'
+                }`}
+                title={locating ? '正在搜星优化精度（点击重新居中）' : '定位到我的当前位置'}
+                aria-label="定位到我的当前位置"
+              >
+                <LocateFixed className={`h-4 w-4 ${locating ? 'animate-spin' : ''}`} />
+              </button>
             </div>
           </div>
 

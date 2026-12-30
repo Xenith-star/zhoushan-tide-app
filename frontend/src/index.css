@@ -166,9 +166,49 @@
   backdrop-filter: blur(6px);
 }
 
-.zhoushan-spot-marker {
+.zhoushan-spot-marker,
+.zhoushan-user-marker {
   background: transparent;
   border: none;
+}
+
+.gps-user-dot-wrap {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gps-user-pulse {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: rgba(59, 130, 246, 0.35);
+  animation: gpsPulse 1.8s ease-out infinite;
+}
+
+.gps-user-core {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background: #2563EB;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.65);
+}
+
+@keyframes gpsPulse {
+  0% {
+    transform: scale(0.65);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
 }
 
 .zhoushan-tooltip {

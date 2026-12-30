@@ -216,8 +216,8 @@ export async function fetchOpenMeteoWeather(station, dateStr) {
   );
   url.searchParams.set('daily', 'sunrise,sunset,temperature_2m_max,temperature_2m_min');
   url.searchParams.set('past_days', '1');
-  // v1.5：Open-Meteo Weather 免费支持最多 16 天，这里取 10 天（+past_days=1）覆盖 7 天窗口并留余量
-  url.searchParams.set('forecast_days', '10');
+  // v1.6：Open-Meteo Weather 免费支持最多 16 天，拉取 16 天覆盖 15 天可滑日期渔情条
+  url.searchParams.set('forecast_days', '16');
   url.searchParams.set('wind_speed_unit', 'ms');
   url.searchParams.set('temperature_unit', 'celsius');
   url.searchParams.set('precipitation_unit', 'mm');

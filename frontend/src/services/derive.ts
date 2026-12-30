@@ -1052,10 +1052,12 @@ function estimateDayTideStats(
 export function buildDerivedWeekSummary(
   stationId: string,
   anchorDate: string,
-  baseDashboard?: DashboardResponse | null
+  baseDashboard?: DashboardResponse | null,
+  daysCount = 15
 ): WeekSummaryItem[] {
   const today = getBeijingDateString(0);
   const tomorrow = getBeijingDateString(1);
+  const dayAfter = getBeijingDateString(2);
   const icons = ['sunny', 'cloudy', 'cloudy', 'overcast', 'sunny', 'rain', 'cloudy'];
   const conds: Record<string, string> = {
     sunny: '晴',
@@ -1065,7 +1067,7 @@ export function buildDerivedWeekSummary(
   };
 
   const items: WeekSummaryItem[] = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < daysCount; i++) {
     const date = addDaysToDateString(anchorDate, i);
     const [y, m, d] = date.split('-').map(Number);
     const dt = new Date(Date.UTC(y, m - 1, d, 4, 0, 0));
@@ -1081,19 +1083,20 @@ export function buildDerivedWeekSummary(
       : conds[icon] ?? '多云';
 
     const baseScore =
-      tideStats.tideClass === '大潮' ? 81 : tideStats.tideClass === '中潮' ? 76 : 67;
-    const weatherAdj = icon === 'rain' ? -8 : icon === 'sunny' ? 4 : 0;
+      tideStats.tideClass === '大潮' ? 76 : tideStats.tideClass === '中潮' ? 70 : 61;
+    const weatherAdj = icon === 'rain' ? -10 : icon === 'sunny' ? 4 : 0;
     const score = isSameAsDash
       ? baseDashboard.fishing.overallScore
-      : clamp(baseScore + weatherAdj + ((d % 5) - 2) * 2, 48, 92);
+      : clamp(baseScore + weatherAdj + ((d % 5) - 2) * 2, 42, 86);
 
-    const label = date === today ? '今天' : date === tomorrow ? '明天' : wd;
+    const label =
+      date === today ? '今天' : date === tomorrow ? '明天' : date === dayAfter ? '后天' : wd;
 
     items.push({
       date,
       label,
       weekday: wd,
-      shortDate: `${m}/${d}`,
+      shortDate: `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}`,
       lunarDay: lunar.lunarDayShort,
       icon,
       condition,

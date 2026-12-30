@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import type { WeekSummaryItem } from '../types/api';
 import { useBeijingNow } from '../hooks/useBeijingNow';
 import { WeatherIcon } from './ui/WeatherIcon';
@@ -29,24 +30,82 @@ function scorePillClass(score: number, active: boolean): string {
 
 export function WeekDateStrip({ days, selectedDate, onSelectDate }: WeekDateStripProps) {
   const { dateStr: today } = useBeijingNow();
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const dragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
+  const [dragging, setDragging] = useState(false);
 
-  if (days.length === 0) return null;
+  const visibleDays = days.slice(0, 15);
+
+  // Smoothly scroll active date pill into view when date changes externally (e.g. from Calendar)
+  useEffect(() => {
+    const btn = itemRefs.current[selectedDate];
+    if (btn && scrollRef.current) {
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+  }, [selectedDate]);
+
+  if (visibleDays.length === 0) return null;
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = scrollRef.current;
+    if (!el || e.button !== 0) return;
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      scrollLeft: el.scrollLeft,
+      moved: false,
+    };
+    setDragging(true);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = scrollRef.current;
+    if (!el || !dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    if (Math.abs(dx) > 5) dragRef.current.moved = true;
+    el.scrollLeft = dragRef.current.scrollLeft - dx;
+  };
+
+  const stopDrag = () => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    setDragging(false);
+  };
 
   return (
     <section
-      aria-label="未来7天日期与渔情选择"
-      className="no-scrollbar overflow-x-auto rounded-2xl border border-sky-400/20 bg-[#132946] p-1.5 shadow-[0_6px_22px_rgba(2,8,20,0.32)]"
+      aria-label="未来15天日期与渔情选择"
+      className="relative overflow-hidden rounded-2xl border border-sky-400/20 bg-[#132946] px-1.5 pt-1.5 pb-1 shadow-[0_6px_22px_rgba(2,8,20,0.32)]"
     >
-      <div className="grid min-w-[336px] grid-cols-7 gap-1">
-        {days.slice(0, 7).map((item) => {
+      <div
+        ref={scrollRef}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={stopDrag}
+        onMouseLeave={stopDrag}
+        className={`scrollbar-thin flex gap-1 overflow-x-auto pb-1.5 ${
+          dragging ? 'cursor-grabbing select-none' : 'cursor-grab'
+        }`}
+      >
+        {visibleDays.map((item) => {
           const active = item.date === selectedDate;
           const isToday = item.date === today;
           return (
             <button
               key={item.date}
+              ref={(el) => {
+                itemRefs.current[item.date] = el;
+              }}
               type="button"
-              onClick={() => onSelectDate(item.date)}
-              className={`flex flex-col items-center rounded-xl px-1 py-2 text-center transition ${
+              onClick={() => {
+                if (dragRef.current.moved) {
+                  dragRef.current.moved = false;
+                  return;
+                }
+                onSelectDate(item.date);
+              }}
+              className={`flex min-w-[54px] shrink-0 flex-col items-center rounded-xl px-1.5 py-2 text-center transition sm:min-w-[66px] ${
                 active
                   ? 'bg-gradient-to-b from-sky-500 to-cyan-600 text-white shadow-[0_4px_14px_rgba(14,165,233,0.4)]'
                   : 'bg-transparent text-slate-100 hover:bg-sky-400/12'

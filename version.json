@@ -1,14 +1,15 @@
 {
-  "version": "1.2.1",
-  "tag": "v1.2.1",
-  "publishedAt": "2026-12-29T17:43:00+08:00",
-  "apkName": "zhoushan-tide-v1.2.1.apk",
-  "downloadUrl": "https://github.com/Xenith-star/zhoushan-tide-app/releases/download/v1.2.1/zhoushan-tide-v1.2.1.apk",
-  "releasePageUrl": "https://github.com/Xenith-star/zhoushan-tide-app/releases/tag/v1.2.1",
+  "version": "1.3.0",
+  "tag": "v1.3.0",
+  "publishedAt": "2026-12-30T17:48:00+08:00",
+  "apkName": "zhoushan-tide-v1.3.0.apk",
+  "downloadUrl": "https://github.com/Xenith-star/zhoushan-tide-app/releases/download/v1.3.0/zhoushan-tide-v1.3.0.apk",
+  "releasePageUrl": "https://github.com/Xenith-star/zhoushan-tide-app/releases/tag/v1.3.0",
   "releaseNotes": [
-    "校准鱼情评分模型基准，消除冬季与平庸时段普遍虚高现象，区分度更真实",
-    "全新高对比度「红 → 橙 → 黄 → 绿」五档色阶：爆护（≥80分）绿色、有口（68–79分）黄色、一般（52–67分）橙色、偏弱（38–51分）橘红、谨慎（≤37分）红色",
-    "修正首页弧形钓鱼指数仪表盘颜色渐变方向，从左到右严格由红过渡至绿",
-    "支持从 v1.2.0 直接同签名无损覆盖升级，已收藏钓点与个人配置全部保留"
+    "顶部日期与鱼情预报栏扩展至未来 15 天，支持手机触摸左右流畅滑动与桌面拖拽切换",
+    "钓点地图新增高精度 GPS/北斗定位：进入页面默认定位当前位置，采用实时渐进搜星收敛（精度达 ≤15m 自动省电停表），无旧缓存偏移",
+    "安卓端内置国产机定位降级兜底，支持一键「定位到我」与「回到舟山全景」，且不抢占用户手动拖拽视角",
+    "12 个内置经典钓点在高德卫星/标准底图下自动对齐岸线坐标，用户自建钓点坐标保持不变",
+    "支持从 v1.2.x 直接同签名无损覆盖升级，已收藏钓点与个人配置全部保留"
   ]
 }

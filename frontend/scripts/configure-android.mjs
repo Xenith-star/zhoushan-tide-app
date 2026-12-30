@@ -11,7 +11,7 @@ const refName = process.env.GITHUB_REF_NAME || '';
 const versionName = refName.startsWith('v') ? refName.slice(1) : (pkg.version || '1.0.0');
 const versionCode = Math.max(1, Number(process.env.GITHUB_RUN_NUMBER || 1));
 
-// 1. Allow cleartext HTTP so users can connect to LAN preview servers if desired
+// 1. Allow cleartext HTTP + ensure GPS/Location permissions in AndroidManifest.xml
 const manifestPath = path.join(androidDir, 'app', 'src', 'main', 'AndroidManifest.xml');
 if (fs.existsSync(manifestPath)) {
   let manifest = fs.readFileSync(manifestPath, 'utf8');
@@ -20,8 +20,17 @@ if (fs.existsSync(manifestPath)) {
       '<application',
       '<application\n        android:usesCleartextTraffic="true"'
     );
-    fs.writeFileSync(manifestPath, manifest, 'utf8');
   }
+  const permissions = [
+    '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+    '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+    '<uses-feature android:name="android.hardware.location.gps" android:required="false" />',
+  ];
+  const missing = permissions.filter((p) => !manifest.includes(p.match(/android:name="([^"]+)"/)?.[1] || ''));
+  if (missing.length > 0) {
+    manifest = manifest.replace('</manifest>', `    ${missing.join('\n    ')}\n</manifest>`);
+  }
+  fs.writeFileSync(manifestPath, manifest, 'utf8');
 }
 
 // 2. Sync versionName, versionCode & release signing config in app/build.gradle

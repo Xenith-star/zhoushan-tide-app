@@ -197,12 +197,17 @@ function ZhoushanAppContent() {
         setDashboard(res);
         setDashboardError(null);
         setCachedWeekStrip((prev) => {
-          const hasValidBackendWeek =
-            Array.isArray(res.weekSummary) && res.weekSummary.length >= 7;
+          const backendList =
+            Array.isArray(res.forecast15d) && res.forecast15d.length >= 15
+              ? res.forecast15d.slice(0, 15)
+              : Array.isArray(res.weekSummary) && res.weekSummary.length >= 7
+                ? res.weekSummary
+                : null;
 
           if (
             prev &&
             prev.stationId === selectedStationId &&
+            prev.days.length >= 15 &&
             prev.days.some((d) => d.date === selectedDate)
           ) {
             return {
@@ -221,12 +226,12 @@ function ZhoushanAppContent() {
             };
           }
 
-          if (hasValidBackendWeek && res.weekSummary) {
-            return { stationId: selectedStationId, days: res.weekSummary.slice(0, 7) };
+          if (backendList && backendList.length >= 15) {
+            return { stationId: selectedStationId, days: backendList };
           }
           return {
             stationId: selectedStationId,
-            days: buildDerivedWeekSummary(selectedStationId, selectedDate, res),
+            days: buildDerivedWeekSummary(selectedStationId, selectedDate, res, 15),
           };
         });
       })
@@ -238,15 +243,14 @@ function ZhoushanAppContent() {
           if (
             prev &&
             prev.stationId === selectedStationId &&
+            prev.days.length >= 15 &&
             prev.days.some((d) => d.date === selectedDate)
           ) {
             return prev;
           }
           return {
             stationId: selectedStationId,
-            days:
-              offlineData.weekSummary ??
-              buildDerivedWeekSummary(selectedStationId, selectedDate, offlineData),
+            days: buildDerivedWeekSummary(selectedStationId, selectedDate, offlineData, 15),
           };
         });
         const detail = err instanceof Error ? err.message : '后端连接异常';
@@ -279,7 +283,7 @@ function ZhoushanAppContent() {
     ) {
       return cachedWeekStrip.days;
     }
-    return buildDerivedWeekSummary(selectedStationId, selectedDate, dashboard);
+    return buildDerivedWeekSummary(selectedStationId, selectedDate, dashboard, 15);
   }, [cachedWeekStrip, selectedStationId, selectedDate, dashboard]);
 
   const handleSelectStation = useCallback((stationId: string) => {

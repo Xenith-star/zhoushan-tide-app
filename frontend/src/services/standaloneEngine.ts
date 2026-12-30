@@ -139,6 +139,7 @@ export const standaloneApiClient = {
       hourlyDetail7d: Array.isArray(data.hourlyDetail7d) ? data.hourlyDetail7d : [],
       fishing,
       weekSummary: fishing.weekSummary,
+      forecast15d: fishing.forecast15d,
       disclaimer: DISCLAIMER,
     } as unknown as DashboardResponse;
   },
